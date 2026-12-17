@@ -1,0 +1,23 @@
+name: Tesla partner registration
+on:
+  workflow_dispatch:
+jobs:
+  register:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Register partner account in EU region
+        env:
+          TESLA_CLIENT_SECRET: ${{ secrets.TESLA_CLIENT_SECRET }}
+        run: |
+          TOKEN=$(curl -s -X POST https://fleet-auth.prd.vn.cloud.tesla.com/oauth2/v3/token \
+            -H 'Content-Type: application/x-www-form-urlencoded' \
+            --data-urlencode 'grant_type=client_credentials' \
+            --data-urlencode 'client_id=112753cd-85d6-41c5-a6f7-4c54a91f6587' \
+            --data-urlencode "client_secret=$TESLA_CLIENT_SECRET" \
+            --data-urlencode 'scope=openid vehicle_device_data vehicle_location vehicle_charging_cmds vehicle_cmds' \
+            --data-urlencode 'audience=https://fleet-api.prd.eu.vn.cloud.tesla.com' | python3 -c 'import sys,json; print(json.load(sys.stdin).get("access_token",""))')
+          if [ -z "$TOKEN" ]; then echo 'Failed to get partner token'; exit 1; fi
+          curl -s -w '\nHTTP %{http_code}\n' -X POST https://fleet-api.prd.eu.vn.cloud.tesla.com/api/1/partner_accounts \
+            -H 'Content-Type: application/json' \
+            -H "Authorization: Bearer $TOKEN" \
+            -d '{"domain":"drhanyezzat.github.io"}'
