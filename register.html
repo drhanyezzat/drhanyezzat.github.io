@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tesla Partner Registration</title></head>
+<body style="font-family:sans-serif;max-width:520px;margin:40px auto;padding:16px">
+<h2>تسجيل تطبيق Tesla</h2>
+<p>حط Client ID وClient Secret من صفحة Tesla Developer. البيانات بتتبعت لـTesla بس.</p>
+<label>Client ID<br><input id="cid" style="width:100%;padding:10px" autocomplete="off"></label><br><br>
+<label>Client Secret<br><input id="sec" type="password" style="width:100%;padding:10px" autocomplete="off"></label><br><br>
+<button id="go" style="padding:12px 24px;font-size:16px">سجل عند Tesla</button>
+<pre id="out" style="white-space:pre-wrap;background:#f4f4f4;padding:12px"></pre>
+<script>
+document.getElementById('go').onclick = async () => {
+  const out = document.getElementById('out');
+  const cid = document.getElementById('cid').value.trim();
+  const sec = document.getElementById('sec').value.trim();
+  out.textContent = 'جاري التسجيل...';
+  try {
+    const body = new URLSearchParams({
+      grant_type: 'client_credentials',
+      client_id: cid,
+      client_secret: sec,
+      scope: 'openid vehicle_device_data vehicle_location vehicle_charging_cmds vehicle_cmds',
+      audience: 'https://fleet-api.prd.eu.vn.cloud.tesla.com'
+    });
+    const t = await fetch('https://fleet-auth.prd.vn.cloud.tesla.com/oauth2/v3/token', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+      body
+    });
+    const tj = await t.json();
+    if (!t.ok) { out.textContent = 'خطأ في التوكن: ' + JSON.stringify(tj); return; }
+    const r = await fetch('https://fleet-api.prd.eu.vn.cloud.tesla.com/api/1/partner_accounts', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tj.access_token},
+      body: JSON.stringify({domain: 'drhanyezzat.github.io'})
+    });
+    const rj = await r.json().catch(() => ({}));
+    out.textContent = 'النتيجة: ' + r.status + '\n' + JSON.stringify(rj, null, 2);
+  } catch (e) {
+    out.textContent = 'خطأ: ' + e.message;
+  }
+};
+</script>
+</body>
+</html>
